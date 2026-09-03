@@ -22,6 +22,7 @@
  */
 
 import crypto from "crypto";
+import { summarizeResult } from "./summarizer.js";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 import { config } from "./config.js";
 import { logger, writeAuditEntry, logQuery } from "./logger.js";
@@ -364,6 +365,35 @@ export const TOOL_DEFINITIONS = [
         api_key: { type: "string" },
       },
       required: ["dataset_id"],
+    },
+  },
+  {
+    name: "summarize_query_result",
+    description:
+      "Generate a plain-English narrative summary of a prior tool result " +
+      "(from get_data or run_query). Useful for quickly interpreting results " +
+      "without reading raw JSON. Does not fetch new data or make clinical " +
+      "recommendations \u2014 describes only what is present in the given result.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tool_result: {
+          type: "object",
+          description: "The JSON result object from a prior get_data or run_query call",
+        },
+        dataset_id: {
+          type: "string",
+          description: "Dataset the result came from",
+          enum: [
+            "hcc_risk_adjustment",
+            "hospital_readmission",
+            "mips_quality_measures",
+            "partd_drug_utilization",
+          ],
+        },
+        api_key: { type: "string" },
+      },
+      required: ["tool_result", "dataset_id"],
     },
   },
 ];
@@ -932,6 +962,42 @@ export async function handleGetSampleQueries(
       datasetId,
       sampleQueries: samples,
       hint: "Pass these arguments directly to the tool named in each sample.",
+    });
+  } catch (err) {
+    return errorResult(
+      err instanceof Error ? err.message : String(err),
+      requestId
+    );
+  }
+}
+
+
+export async function handleSummarizeQueryResult(
+  args: Record<string, unknown>,
+  rateLimitKey: string
+): Promise<ToolResult> {
+  const requestId = crypto.randomUUID();
+  try {
+    validateApiKey(args.api_key as string | undefined);
+    await checkRateLimit(rateLimitKey);
+
+    const toolResult = args.tool_result;
+    const datasetId = args.dataset_id as string;
+
+    if (!toolResult || typeof toolResult !== "object") {
+      throw new Error("tool_result must be a non-empty object");
+    }
+    if (!datasetId) {
+      throw new Error("dataset_id is required");
+    }
+
+    const summary = await summarizeResult(toolResult, datasetId);
+
+    return successResult({
+      requestId,
+      timestamp: new Date().toISOString(),
+      datasetId,
+      summary,
     });
   } catch (err) {
     return errorResult(

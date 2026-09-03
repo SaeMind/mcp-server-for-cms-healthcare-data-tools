@@ -43,6 +43,7 @@ import {
   handleRunQuery,
   handleCacheStatus,
   handleGetSampleQueries,
+  handleSummarizeQueryResult,
 } from "./tools.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -127,6 +128,9 @@ server.setRequestHandler(
 
     case "get_sample_queries":
       return handleGetSampleQueries(safeArgs, rateLimitKey);
+
+    case "summarize_query_result":
+      return handleSummarizeQueryResult(safeArgs, rateLimitKey);
 
     default:
       throw new McpError(

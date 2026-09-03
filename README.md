@@ -21,13 +21,13 @@ The server implements the [Model Context Protocol](https://modelcontextprotocol.
 |---|---|
 | Protocol compliance | MCP SDK v1.0.4, `StdioServerTransport` |
 | Datasets exposed | 4 CMS public datasets |
-| Tools available | 6 callable tools |
+| Tools available | 7 callable tools |
 | Query templates | 12 pre-approved, injection-safe templates |
 | Caching | TTL-based (NodeCache): 24h reference, 5min transactional |
 | Security | API key auth, rate limiting (100 req/min), Zod validation |
 | Audit logging | NDJSON audit trail to `outputs/audit.log` |
 | Demo mode | Embedded sample data — no database required to run |
-| Test suite | 84/84 passing (verified 2026-06-30) |
+| Test suite | 84/84 passing (verified 2026-06-30); summarize_query_result manually verified 2026-08-29, not yet in automated suite |
 
 ---
 
@@ -366,6 +366,24 @@ Call run_query with templateId=partd_top_drugs_by_cost, params={limit: 10}
 ```
 Call run_query with templateId=partd_cost_by_drug, params={drugName: "metformin"}
 ```
+
+### `summarize_query_result`
+Generates a plain-English narrative summary of a prior tool result (from `get_data` or `run_query`). Useful for quickly interpreting results without reading raw JSON. Does not fetch new data and does not make clinical recommendations — describes only what is present in the given result.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `toolResult` | `object` | Yes | The JSON result object from a prior `get_data` or `run_query` call |
+| `datasetId` | `string` | Yes | One of the four dataset IDs above |
+
+**Returns:** A 2-4 sentence natural-language summary of the provided result, generated via the Anthropic API (`claude-sonnet-5`). Requires `ANTHROPIC_API_KEY` to be set — this is the only tool in the server with an external LLM dependency; all other tools are fully self-contained.
+
+---
+
+## Changelog
+
+- **2026-08-29**: Added `summarize_query_result` tool (`claude-sonnet-5`). Manually verified against 4 test cases (empty result set, single record, zero-value edge case, standard multi-record HCC query) — no hallucinated figures observed in any case, correct handling of empty/singular/zero edge cases, no clinical-recommendation language present. Verified through both the isolated `summarizeResult()` function and the full MCP request pipeline via `@modelcontextprotocol/inspector`. Full existing test suite (84/84) reruns clean with no regressions. Not yet covered by automated tests — deferred since it requires either a live API key in CI or a mocked Anthropic client, neither yet implemented.
 
 ---
 

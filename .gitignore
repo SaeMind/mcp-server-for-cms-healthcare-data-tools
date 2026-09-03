@@ -3,3 +3,4 @@ dist/
 .env
 outputs/*.log
 *.js.map
+.Rhistory
