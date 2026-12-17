@@ -1,6 +1,6 @@
 # CMS Healthcare Data MCP Server
 
-> **Production-grade Model Context Protocol (MCP) server exposing four CMS public datasets as callable tools in Claude conversations — enabling natural-language RWE analytics without SQL expertise.**
+> **Demo-validated Model Context Protocol (MCP) server providing callable tools over embedded sample records modeled on four healthcare dataset schemas. Real-data ingestion and production validation are not implemented.**
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)](https://www.typescriptlang.org/)
 [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-1.0.4-purple)](https://github.com/anthropics/anthropic-sdk)
@@ -11,16 +11,16 @@
 
 ## Overview
 
-Real-world evidence analysts spend a significant portion of project time on data access mechanics: locating CMS datasets, writing parameterized SQL, handling pagination, and normalizing schemas. This server solves that infrastructure problem at the protocol layer.
+Real-world evidence analysts spend a significant portion of project time on data access mechanics: locating CMS datasets, writing parameterized SQL, handling pagination, and normalizing schemas. This prototype demonstrates a possible interface at the protocol layer.
 
-The server implements the [Model Context Protocol](https://modelcontextprotocol.io/) specification and runs as a local stdio process that Claude Desktop registers as a tool provider. Once registered, analysts can query HCC risk scores, hospital readmission rates, MIPS quality measures, and Part D drug utilization using plain English — the server handles validation, caching, and safe query execution.
+The server implements the [Model Context Protocol](https://modelcontextprotocol.io/) specification and runs as a local stdio process that Claude Desktop registers as a tool provider. Once registered, analysts can query demonstration records for HCC risk scores, hospital readmission rates, MIPS quality measures, and Part D drug utilization using plain English — the server handles validation, caching, and safe query execution.
 
 **Key capabilities:**
 
 | Capability | Implementation |
 |---|---|
 | Protocol compliance | MCP SDK v1.0.4, `StdioServerTransport` |
-| Datasets exposed | 4 CMS public datasets |
+| Dataset schemas | 4 healthcare dataset schemas; embedded sample records in demo mode |
 | Tools available | 7 callable tools |
 | Query templates | 12 pre-approved, injection-safe templates |
 | Caching | TTL-based (NodeCache): 24h reference, 5min transactional |
@@ -129,7 +129,7 @@ cms-mcp-server/
 
 ---
 
-## Exposed Datasets
+## Dataset Schemas and Intended Sources (not ingested in demo mode)
 
 | Dataset ID | Source | Update Frequency | Cache TTL | Key Fields |
 |---|---|---|---|---|
@@ -138,7 +138,7 @@ cms-mcp-server/
 | `mips_quality_measures` | CMS QPP | Annual | 24h | `npi`, `measureId`, `performanceScore`, `specialty` |
 | `partd_drug_utilization` | CMS Part D PUF | Annual | 24h | `drugName`, `genericName`, `totalCost`, `claimCount` |
 
-**Data lineage metadata** is returned on every response:
+**Data lineage metadata** describes the intended source, not proof that demo records were retrieved from that source. Example:
 
 ```json
 {
@@ -157,7 +157,7 @@ cms-mcp-server/
 ## Tools Reference
 
 ### `list_datasets`
-Returns the catalog of all available CMS datasets with metadata.
+Returns the supported dataset-schema catalog and metadata.
 
 **Parameters:** None
 
@@ -421,11 +421,11 @@ Security is implemented in layers. Each tool call passes through the full pipeli
 
 ---
 
-## Demo Mode vs. Production Mode
+## Demo Mode vs. Optional PostgreSQL Backend
 
 **DEMO_MODE=true (default):** The server returns the embedded sample records in `src/datasources.ts` — 10 HCC records, 5 readmission records, 4 MIPS records, and 5 Part D records. No database is required. These records are representative of real CMS data formats but are **not** live CMS data.
 
-**DEMO_MODE=false:** The server queries a PostgreSQL database initialized from `schema/init.sql`. The schema is production-ready, but no ETL script is included to load real CMS data. This mode requires a separately populated database.
+**DEMO_MODE=false:** The server queries a PostgreSQL database initialized from `schema/init.sql`. The schema is provided as a prototype; no ETL script is included to load real CMS data, and the backend is not production-validated. This mode requires a separately populated database.
 
 The Tableau dashboard included in this repository was built from the DEMO_MODE=true sample dataset. It visualizes the server's tool interface and data schema; it does not reflect live CMS population statistics.
 
@@ -514,7 +514,7 @@ npm run typecheck
 | MIPS Quality Measures | CMS QPP | https://qpp.cms.gov/mips/quality-measures |
 | Part D Drug Utilization | CMS Part D PUF | https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers |
 
-All datasets are CMS public data. No PHI is accessed or stored. All outputs are aggregate or de-identified per CMS data use agreements.
+The table identifies intended public data sources, including HCUP/AHRQ. This repository's default mode uses embedded demonstration records, not live or ingested public data. Real-data use, licensing, privacy, and production readiness must be verified separately.
 
 ---
 
@@ -534,7 +534,7 @@ To add a new dataset:
 
 ## Related Work
 
-This server implements the same pattern used by enterprise RWE platforms (Flatiron, IQVIA, Komodo Health) to expose claims data through typed interfaces — but applies it at the protocol layer rather than the application layer, enabling LLM-native access without a purpose-built frontend.
+This project demonstrates a typed interface for LLM tool access to healthcare-shaped sample data; it is not an enterprise RWE platform.
 
 **Relevant literature:**
 
